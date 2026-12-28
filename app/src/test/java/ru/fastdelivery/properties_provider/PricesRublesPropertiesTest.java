@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 class PricesRublesPropertiesTest {
 
     public static final BigDecimal PER_KG = BigDecimal.valueOf(50);
+    public static final BigDecimal PER_CUBIC_METER = BigDecimal.valueOf(30_000);
     public static final BigDecimal MINIMAL = BigDecimal.valueOf(100);
     public static final String RUB = "RUB";
     final CurrencyFactory currencyFactory = mock(CurrencyFactory.class);
@@ -27,6 +28,7 @@ class PricesRublesPropertiesTest {
         properties.setCurrencyFactory(currencyFactory);
 
         properties.setPerKg(PER_KG);
+        properties.setPerCubicMeter(PER_CUBIC_METER);
         properties.setMinimal(MINIMAL);
 
         var currency = mock(Currency.class);
@@ -50,6 +52,15 @@ class PricesRublesPropertiesTest {
 
         verify(currencyFactory).create("RUB");
         assertThat(actual.amount()).isEqualByComparingTo(MINIMAL);
+        assertThat(actual.currency().getCode()).isEqualTo("RUB");
+    }
+
+    @Test
+    void whenCallPricePerCubicMeter_thenRequestFromConfig() {
+        var actual = properties.costPerCubicMeter();
+
+        verify(currencyFactory).create("RUB");
+        assertThat(actual.amount()).isEqualByComparingTo(PER_CUBIC_METER);
         assertThat(actual.currency().getCode()).isEqualTo("RUB");
     }
 }
