@@ -2,6 +2,8 @@ package ru.fastdelivery.calc;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,10 +32,9 @@ class CalculateControllerTest extends ControllerTest {
     CurrencyFactory currencyFactory;
 
     @Test
-    @DisplayName("Валидные данные для расчета стоимость -> Ответ 200")
+    @DisplayName("Valid calculation data -> response 200")
     void whenValidInputData_thenReturn200() {
-        var request = new CalculatePackagesRequest(
-                List.of(new CargoPackage(BigInteger.TEN)), "RUB");
+        var request = new CalculatePackagesRequest(List.of(cargoPackage(345, 589, 234)), "RUB");
         var rub = new CurrencyFactory(code -> true).create("RUB");
         when(useCase.calc(any())).thenReturn(new Price(BigDecimal.valueOf(10), rub));
         when(useCase.minimalPrice()).thenReturn(new Price(BigDecimal.valueOf(5), rub));
@@ -45,12 +46,49 @@ class CalculateControllerTest extends ControllerTest {
     }
 
     @Test
-    @DisplayName("Список упаковок == null -> Ответ 400")
+    @DisplayName("Packages list is null -> response 400")
     void whenEmptyListPackages_thenReturn400() {
         var request = new CalculatePackagesRequest(null, "RUB");
 
-        ResponseEntity<String> response = restTemplate.postForEntity(baseCalculateApi, request, String.class);
+        ResponseEntity<String> response =
+                restTemplate.postForEntity(baseCalculateApi, request, String.class);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    }
+
+    @ParameterizedTest(name = "length = {0}, width = {1}, height = {2} -> response 400")
+    @CsvSource({
+            "-1, 589, 234", "345, -1, 234", "345, 589, -1",
+            "1501, 589, 234", "345, 1501, 234", "345, 589, 1501"
+    })
+    @DisplayName("Dimension below 0 or above 1500 mm -> response 400")
+    void whenDimensionOutOfRange_thenReturn400(long length, long width, long height) {
+        var request = new CalculatePackagesRequest(
+                List.of(cargoPackage(length, width, height)), "RUB");
+
+        ResponseEntity<String> response =
+                restTemplate.postForEntity(baseCalculateApi, request, String.class);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    }
+
+    @Test
+    @DisplayName("Dimension is not specified -> response 400")
+    void whenDimensionIsNull_thenReturn400() {
+        var cargoPackage = new CargoPackage(BigInteger.TEN, null, BigInteger.TEN, BigInteger.TEN);
+        var request = new CalculatePackagesRequest(List.of(cargoPackage), "RUB");
+
+        ResponseEntity<String> response =
+                restTemplate.postForEntity(baseCalculateApi, request, String.class);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+    }
+
+    private static CargoPackage cargoPackage(long length, long width, long height) {
+        return new CargoPackage(
+                BigInteger.valueOf(4564),
+                BigInteger.valueOf(length),
+                BigInteger.valueOf(width),
+                BigInteger.valueOf(height));
     }
 }

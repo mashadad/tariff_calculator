@@ -6,19 +6,27 @@ import ru.fastdelivery.domain.delivery.shipment.Shipment;
 
 import javax.inject.Named;
 
+/**
+ * Calculates the shipping price of a shipment.
+ */
 @Named
 @RequiredArgsConstructor
 public class TariffCalculateUseCase {
+    private final WeightPriceCalculator weightPriceCalculator;
+    private final VolumePriceCalculator volumePriceCalculator;
     private final WeightPriceProvider weightPriceProvider;
 
+    /**
+     * Returns the higher of the prices by weight and by volume, but not less than the minimal
+     * price.
+     */
     public Price calc(Shipment shipment) {
-        var weightAllPackagesKg = shipment.weightAllPackages().kilograms();
-        var minimalPrice = weightPriceProvider.minimalPrice();
+        var weightPrice = weightPriceCalculator.calc(shipment);
+        var volumePrice = volumePriceCalculator.calc(shipment);
 
-        return weightPriceProvider
-                .costPerKg()
-                .multiply(weightAllPackagesKg)
-                .max(minimalPrice);
+        return weightPrice
+                .max(volumePrice)
+                .max(minimalPrice());
     }
 
     public Price minimalPrice() {

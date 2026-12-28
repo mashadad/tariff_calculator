@@ -5,10 +5,13 @@ import org.springframework.context.annotation.Configuration;
 import ru.fastdelivery.domain.common.currency.CurrencyFactory;
 import ru.fastdelivery.domain.common.currency.CurrencyPropertiesProvider;
 import ru.fastdelivery.usecase.TariffCalculateUseCase;
+import ru.fastdelivery.usecase.VolumePriceCalculator;
+import ru.fastdelivery.usecase.VolumePriceProvider;
+import ru.fastdelivery.usecase.WeightPriceCalculator;
 import ru.fastdelivery.usecase.WeightPriceProvider;
 
 /**
- * Определение реализаций бинов для всех модулей приложения
+ * Bean definitions for all application modules.
  */
 @Configuration
 public class Beans {
@@ -19,7 +22,21 @@ public class Beans {
     }
 
     @Bean
-    public TariffCalculateUseCase tariffCalculateUseCase(WeightPriceProvider weightPriceProvider) {
-        return new TariffCalculateUseCase(weightPriceProvider);
+    public WeightPriceCalculator weightPriceCalculator(WeightPriceProvider weightPriceProvider) {
+        return new WeightPriceCalculator(weightPriceProvider);
+    }
+
+    @Bean
+    public VolumePriceCalculator volumePriceCalculator(VolumePriceProvider volumePriceProvider) {
+        return new VolumePriceCalculator(volumePriceProvider);
+    }
+
+    @Bean
+    public TariffCalculateUseCase tariffCalculateUseCase(
+            WeightPriceCalculator weightPriceCalculator,
+            VolumePriceCalculator volumePriceCalculator,
+            WeightPriceProvider weightPriceProvider) {
+        return new TariffCalculateUseCase(
+                weightPriceCalculator, volumePriceCalculator, weightPriceProvider);
     }
 }
