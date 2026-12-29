@@ -14,11 +14,14 @@ import org.springframework.web.bind.annotation.RestController;
 import ru.fastdelivery.domain.common.currency.CurrencyFactory;
 import ru.fastdelivery.domain.common.dimension.Length;
 import ru.fastdelivery.domain.common.dimension.OuterDimensions;
+import ru.fastdelivery.domain.common.geo.GeoPoint;
+import ru.fastdelivery.domain.common.geo.GeoPointFactory;
 import ru.fastdelivery.domain.common.weight.Weight;
 import ru.fastdelivery.domain.delivery.pack.Pack;
 import ru.fastdelivery.domain.delivery.shipment.Shipment;
 import ru.fastdelivery.presentation.api.request.CalculatePackagesRequest;
 import ru.fastdelivery.presentation.api.request.CargoPackage;
+import ru.fastdelivery.presentation.api.request.Coordinates;
 import ru.fastdelivery.presentation.api.response.CalculatePackagesResponse;
 import ru.fastdelivery.usecase.TariffCalculateUseCase;
 
@@ -30,6 +33,7 @@ import ru.fastdelivery.usecase.TariffCalculateUseCase;
 public class CalculateController {
     private final TariffCalculateUseCase tariffCalculateUseCase;
     private final CurrencyFactory currencyFactory;
+    private final GeoPointFactory geoPointFactory;
 
     @PostMapping
     @Operation(summary = "Расчет стоимости по упаковкам груза")
@@ -43,10 +47,15 @@ public class CalculateController {
                 .map(CalculateController::toPack)
                 .toList();
 
-        var shipment = new Shipment(packs, currencyFactory.create(request.currencyCode()));
+        var shipment = new Shipment(
+                packs,
+                currencyFactory.create(request.currencyCode()),
+                toGeoPoint(request.departure()),
+                toGeoPoint(request.destination()));
         var calculatedPrice = tariffCalculateUseCase.calc(shipment);
         var minimalPrice = tariffCalculateUseCase.minimalPrice();
-        log.info("Calculated price {} for {} packages", calculatedPrice.amount(), packs.size());
+        log.info("Calculated price {} for {} packages and distance {} km",
+                calculatedPrice.amount(), packs.size(), shipment.distance().kilometers());
         return new CalculatePackagesResponse(calculatedPrice, minimalPrice);
     }
 
@@ -56,5 +65,9 @@ public class CalculateController {
                 new Length(cargoPackage.width()),
                 new Length(cargoPackage.height()));
         return new Pack(new Weight(cargoPackage.weight()), dimensions);
+    }
+
+    private GeoPoint toGeoPoint(Coordinates coordinates) {
+        return geoPointFactory.create(coordinates.latitude(), coordinates.longitude());
     }
 }

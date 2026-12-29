@@ -6,3 +6,10 @@ cost:
     perKg: 400
     perCubicMeter: 30000
     minimal: 350
+coordinates:
+  latitude:
+    min: 45
+    max: 65
+  longitude:
+    min: 30
+    max: 96

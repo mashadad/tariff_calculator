@@ -12,6 +12,8 @@ import java.util.List;
  *
  * @param packages packages of the shipment
  * @param currencyCode three-letter currency code
+ * @param destination coordinates of the destination point
+ * @param departure coordinates of the departure point
  */
 @Schema(description = "Shipping price calculation data")
 public record CalculatePackagesRequest(
@@ -24,6 +26,16 @@ public record CalculatePackagesRequest(
 
         @Schema(description = "Three-letter currency code", example = "RUB")
         @NotNull
-        String currencyCode
+        String currencyCode,
+
+        @Schema(description = "Destination point")
+        @NotNull
+        @Valid
+        Coordinates destination,
+
+        @Schema(description = "Departure point")
+        @NotNull
+        @Valid
+        Coordinates departure
 ) {
 }
