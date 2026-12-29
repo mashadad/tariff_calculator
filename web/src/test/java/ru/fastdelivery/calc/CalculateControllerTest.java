@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -133,5 +134,19 @@ class CalculateControllerTest extends ControllerTest {
                 BigInteger.valueOf(length),
                 BigInteger.valueOf(width),
                 BigInteger.valueOf(height));
+    }
+
+    @Test
+    @DisplayName("Validation error -> response in the ApiError format")
+    void whenValidationFails_thenReturnApiError() {
+        var request = request(null);
+
+        ResponseEntity<String> response =
+                restTemplate.postForEntity(baseCalculateApi, request, String.class);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertThat(response.getBody())
+                .contains("\"status\":\"error\"")
+                .contains("packages");
     }
 }
