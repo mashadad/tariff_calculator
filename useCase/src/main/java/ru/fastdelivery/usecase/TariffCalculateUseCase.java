@@ -14,19 +14,21 @@ import javax.inject.Named;
 public class TariffCalculateUseCase {
     private final WeightPriceCalculator weightPriceCalculator;
     private final VolumePriceCalculator volumePriceCalculator;
+    private final DistancePriceCalculator distancePriceCalculator;
     private final WeightPriceProvider weightPriceProvider;
 
     /**
-     * Returns the higher of the prices by weight and by volume, but not less than the minimal
-     * price.
+     * Takes the higher of the prices by weight and by volume, but not less than the minimal
+     * price, as the base price and applies the distance to it.
      */
     public Price calc(Shipment shipment) {
         var weightPrice = weightPriceCalculator.calc(shipment);
         var volumePrice = volumePriceCalculator.calc(shipment);
-
-        return weightPrice
+        var basePrice = weightPrice
                 .max(volumePrice)
                 .max(minimalPrice());
+
+        return distancePriceCalculator.calc(basePrice, shipment.distance());
     }
 
     public Price minimalPrice() {
